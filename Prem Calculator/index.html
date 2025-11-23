@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculator</title>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    html {
+      height: 100%;
+    }
+
+    .calculator-container {
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 30px;
+      width: 90%;
+      max-width: 380px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333333;
+      margin: 0 0 20px 0;
+      font-size: 28px;
+      font-weight: 600;
+    }
+
+    .display {
+      background: #f5f5f5;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      min-height: 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+    }
+
+    .display-previous {
+      color: #888888;
+      font-size: 18px;
+      min-height: 22px;
+      margin-bottom: 5px;
+    }
+
+    .display-current {
+      color: #333333;
+      font-size: 36px;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      font-size: 24px;
+      font-weight: 600;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: #f0f0f0;
+      color: #333333;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .operator {
+      background: #667eea;
+      color: #ffffff;
+    }
+
+    .operator:hover {
+      background: #5568d3;
+    }
+
+    .equals {
+      background: #48bb78;
+      color: #ffffff;
+      grid-column: span 2;
+    }
+
+    .equals:hover {
+      background: #38a169;
+    }
+
+    .clear {
+      background: #f56565;
+      color: #ffffff;
+    }
+
+    .clear:hover {
+      background: #e53e3e;
+    }
+
+    .zero {
+      grid-column: span 2;
+    }
+
+    .console {
+      margin-top: 20px;
+      background: #1a202c;
+      border-radius: 12px;
+      padding: 15px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .console-line {
+      color: #48bb78;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      margin: 5px 0;
+      line-height: 1.4;
+    }
+
+    .console-input {
+      color: #63b3ed;
+    }
+
+    .console-output {
+      color: #f6e05e;
+    }
+
+    .console-error {
+      color: #fc8181;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="calculator-container">
+   <h1 id="calculator-title">Calculator</h1>
+   <div class="display">
+    <div class="display-previous" id="previous-operand"></div>
+    <div class="display-current" id="current-operand">
+     0
+    </div>
+   </div>
+   <div class="buttons"><button class="clear" onclick="clearCalculator()">AC</button> <button onclick="deleteNumber()">DEL</button> <button class="operator" onclick="chooseOperation('÷')">÷</button> <button class="operator" onclick="chooseOperation('×')">×</button> <button onclick="appendNumber('7')">7</button> <button onclick="appendNumber('8')">8</button> <button onclick="appendNumber('9')">9</button> <button class="operator" onclick="chooseOperation('-')">-</button> <button onclick="appendNumber('4')">4</button> <button onclick="appendNumber('5')">5</button> <button onclick="appendNumber('6')">6</button> <button class="operator" onclick="chooseOperation('+')">+</button> <button onclick="appendNumber('1')">1</button> <button onclick="appendNumber('2')">2</button> <button onclick="appendNumber('3')">3</button> <button class="equals" onclick="calculate()">=</button> <button class="zero" onclick="appendNumber('0')">0</button> <button onclick="appendNumber('.')">.</button>
+   </div>
+   <div class="console" id="console">
+    <div class="console-line">
+     Console Output Ready...
+    </div>
+   </div>
+  </div>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script>
+    const defaultConfig = {
+      calculator_title: "Calculator"
+    };
+
+    let currentOperand = '0';
+    let previousOperand = '';
+    let operation = null;
+
+    function updateDisplay() {
+      document.getElementById('current-operand').textContent = currentOperand;
+      document.getElementById('previous-operand').textContent = 
+        previousOperand + (operation ? ` ${operation}` : '');
+    }
+
+    function logToConsole(message, type = 'output') {
+      const console = document.getElementById('console');
+      const line = document.createElement('div');
+      line.className = `console-line console-${type}`;
+      line.textContent = message;
+      console.appendChild(line);
+      console.scrollTop = console.scrollHeight;
+    }
+
+    function appendNumber(number) {
+      if (number === '.' && currentOperand.includes('.')) return;
+      
+      if (currentOperand === '0' && number !== '.') {
+        currentOperand = number;
+      } else {
+        currentOperand += number;
+      }
+      
+      logToConsole(`> Input: ${number}`, 'input');
+      updateDisplay();
+    }
+
+    function deleteNumber() {
+      currentOperand = currentOperand.slice(0, -1);
+      if (currentOperand === '') currentOperand = '0';
+      logToConsole('> Deleted last digit', 'input');
+      updateDisplay();
+    }
+
+    function chooseOperation(op) {
+      if (currentOperand === '') return;
+      
+      if (previousOperand !== '') {
+        calculate();
+      }
+      
+      operation = op;
+      previousOperand = currentOperand;
+      currentOperand = '';
+      
+      logToConsole(`> Operation: ${op}`, 'input');
+      updateDisplay();
+    }
+
+    function calculate() {
+      let computation;
+      const prev = parseFloat(previousOperand);
+      const current = parseFloat(currentOperand);
+      
+      if (isNaN(prev) || isNaN(current)) return;
+      
+      switch (operation) {
+        case '+':
+          computation = prev + current;
+          break;
+        case '-':
+          computation = prev - current;
+          break;
+        case '×':
+          computation = prev * current;
+          break;
+        case '÷':
+          if (current === 0) {
+            logToConsole('ERROR: Division by zero!', 'error');
+            clearCalculator();
+            return;
+          }
+          computation = prev / current;
+          break;
+        default:
+          return;
+      }
+      
+      const expression = `${prev} ${operation} ${current} = ${computation}`;
+      logToConsole(`> ${expression}`, 'output');
+      
+      currentOperand = computation.toString();
+      operation = null;
+      previousOperand = '';
+      updateDisplay();
+    }
+
+    function clearCalculator() {
+      currentOperand = '0';
+      previousOperand = '';
+      operation = null;
+      logToConsole('> Cleared', 'input');
+      updateDisplay();
+    }
+
+    async function onConfigChange(config) {
+      const title = config.calculator_title || defaultConfig.calculator_title;
+      document.getElementById('calculator-title').textContent = title;
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["calculator_title", config.calculator_title || defaultConfig.calculator_title]
+      ]);
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+
+    updateDisplay();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a2f615251e6da6d',t:'MTc2Mzg4NzQxOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
